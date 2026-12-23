@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import {
-  createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail,
+  createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from "firebase/auth";
 
@@ -22,8 +22,10 @@ export default {
   async register(name, email, password) {
     const { user } = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(user, { displayName: name });
+    await sendEmailVerification(user).catch(() => {}); // can be sent again from the profile page
     return pick(user);
   },
+  confirmEmail: () => sendEmailVerification(auth.currentUser),
   reset: (email) => sendPasswordResetEmail(auth, email),
   logout: () => signOut(auth),
 };

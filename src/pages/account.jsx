@@ -128,12 +128,23 @@ function ParentAccess() {
   );
 }
 export function Me() {
-  const { profile, role, user, updateProfile, logout } = useAuth();
+  const { profile, role, user, updateProfile, confirmEmail, logout } = useAuth();
+  const confirm = useAction(confirmEmail);
   const summary = useApi("/api/progress/summary", { personal: true, enabled: role === "student" });
   const save = useAction(updateProfile);
   return (
     <Page title={profile.name} intro={role === "student" && profile.classLevel ? className(profile.classLevel) : user.email} narrow>
       {role === "student" && <><Loaded query={summary}>{(data) => <Summary data={data} />}</Loaded><ParentAccess /></>}
+      {profile.emailVerified === false && (
+        <Section title="ইমেইল নিশ্চিত করুন">
+          <div className="sheet space-y-3 p-5">
+            <p>{user.email} ঠিকানায় পাঠানো লিংকে চাপুন, তারপর আবার লগইন করুন।</p>
+            {confirm.isError && <Note tone="error">{authText(confirm.error)}</Note>}
+            {confirm.isSuccess ? <Note tone="good">লিংক পাঠানো হয়েছে। স্প্যাম ফোল্ডারও দেখুন।</Note>
+              : <button type="button" className="btn btn-line" disabled={confirm.isPending} onClick={() => confirm.mutate()}>লিংক আবার পাঠান</button>}
+          </div>
+        </Section>
+      )}
       <Section title="আমার তথ্য">
         <form className="sheet space-y-4 p-5" onSubmit={(e) => {
           e.preventDefault();

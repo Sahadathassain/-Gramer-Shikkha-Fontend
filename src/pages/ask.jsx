@@ -128,7 +128,8 @@ export function QuestionCard({ q, student, children }) {
       <p className="flex flex-wrap gap-x-3 text-sm text-soft"><span>{q.subject}, {className(q.classLevel)}</span>{student && <span>{q.studentId?.name}</span>}<span>{ago(q.createdAt)}</span></p>
       <p className="mt-1 text-lg font-bold whitespace-pre-wrap [overflow-wrap:anywhere]">{q.question}</p>
       <div className="mt-2 space-y-2">{q.attachments?.map((f) => <Attachment key={f.fileId} file={f} />)}</div>
-      {q.status === "answered" && (
+      {q.isHidden && <p className="mt-2 text-ochre">অ্যাডমিন এই প্রশ্ন বা উত্তরটি সরিয়ে রেখেছেন।</p>}
+      {q.status === "answered" && !q.isHidden && (
         <div className="mt-3 border-l-4 border-margin pl-4">
           <p className="text-sm text-soft">{q.teacherId?.name ?? "শিক্ষক"} লিখেছেন</p>
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{q.answer}</p>

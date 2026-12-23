@@ -58,6 +58,7 @@ export function AuthProvider({ children }) {
     login: async (...args) => (await getProvider()).login(...args),
     google: async () => (await getProvider()).google(),
     register: async (...args) => (await getProvider()).register(...args),
+    confirmEmail: async () => (await getProvider()).confirmEmail(),
     reset: async (email) => (await getProvider()).reset(email),
     async chooseRole(fields) {
       const { data } = await api("/api/users", { method: "POST", body: fields });

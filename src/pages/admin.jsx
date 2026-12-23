@@ -26,10 +26,10 @@ function Overview() {
   );
 }
 
-/** Approve, or reject with a note that the author will see. */
-function Decide({ path, noteKey = "note", preview }) {
+/** Approve, or reject with a note that the author will see. `seen` names the version on screen. */
+function Decide({ path, noteKey = "note", preview, seen }) {
   const [rejecting, setRejecting] = useState(false);
-  const act = useAction(({ verdict, note = "" }) => send("PATCH", `${path}/${verdict}`, { [noteKey]: note }), { refresh: ALL });
+  const act = useAction(({ verdict, note = "" }) => send("PATCH", `${path}/${verdict}`, { [noteKey]: note, ...seen }), { refresh: ALL });
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-3">
@@ -48,10 +48,10 @@ function Queue({ title, query, render }) {
 function Review() {
   const o = { personal: true, cache: false };
   return <>
-    <Queue title="শিক্ষক" query={as(useApi("/api/admin/teachers/pending", o), "teachers")} render={(t) => <><strong>{t.name}</strong><p className="text-soft">{t.email}{t.district && `, ${t.district}`}, {ago(t.createdAt)}</p><p>{[t.subjects.join(", "), t.experience].filter(Boolean).join(". ")}</p><Decide path={`/api/admin/teachers/${t._id}`} /></>} />
-    <Queue title="পাঠ" query={useApi("/api/lessons/admin/pending", o)} render={(l) => <><strong>{l.title}</strong><p className="text-soft">{className(l.classLevel)}, {l.subject}, {l.teacherId?.name}</p><Decide path={`/api/lessons/admin/${l._id}`} preview={`/lesson/${l._id}`} /></>} />
-    <Queue title="কুইজ" query={useApi("/api/quizzes/admin/pending", o)} render={(q) => <><strong>{q.title}</strong><p className="text-soft">{q.lessonId?.title}, {q.createdBy?.name}</p><details className="mt-2"><summary className="link min-h-11 cursor-pointer py-2">{bn(q.questions.length)}টি প্রশ্ন</summary><ol className="list-[bengali] space-y-2 pl-6">{q.questions.map((x) => <li key={x._id}>{x.text}<ul>{x.options.map((op, i) => <li key={i} className={i === x.correctIndex ? "font-bold text-cover" : ""}>{i === x.correctIndex ? "✓ " : "– "}{op}</li>)}</ul></li>)}</ol></details><Decide path={`/api/quizzes/admin/${q._id}`} /></>} />
-    <Queue title="টিউটর" query={useApi("/api/tutors/admin/pending", o)} render={(t) => <><strong>{t.name}</strong><p className="text-soft">{[t.upazila, t.district].filter(Boolean).join(", ")}, {t.phone || t.email}</p><p>{t.subjects.join(", ")}. {t.qualification}</p>{t.bio && <p>{t.bio}</p>}{t.userId?.verificationStatus !== "verified" && <p className="text-ochre">এই শিক্ষকের অ্যাকাউন্ট এখনো যাচাই হয়নি।</p>}<Decide path={`/api/tutors/admin/${t._id}`} noteKey="adminNote" /></>} />
+    <Queue title="শিক্ষক" query={as(useApi("/api/admin/teachers/pending", o), "teachers")} render={(t) => <><strong>{t.name}</strong>{!t.emailVerified && <p className="text-ochre">এই ইমেইল ঠিকানাটি নিশ্চিত করা হয়নি। অনুমোদনের আগে পরিচয় মিলিয়ে নিন।</p>}<p className="text-soft">{t.email}{t.district && `, ${t.district}`}, {ago(t.createdAt)}</p><p>{[t.subjects.join(", "), t.experience].filter(Boolean).join(". ")}</p><Decide path={`/api/admin/teachers/${t._id}`} /></>} />
+    <Queue title="পাঠ" query={useApi("/api/lessons/admin/pending", o)} render={(l) => <><strong>{l.title}</strong><p className="text-soft">{className(l.classLevel)}, {l.subject}, {l.teacherId?.name}</p><Decide path={`/api/lessons/admin/${l._id}`} preview={`/lesson/${l._id}`} seen={{ version: l.version }} /></>} />
+    <Queue title="কুইজ" query={useApi("/api/quizzes/admin/pending", o)} render={(q) => <><strong>{q.title}</strong><p className="text-soft">{q.lessonId?.title}, {q.createdBy?.name}</p><details className="mt-2"><summary className="link min-h-11 cursor-pointer py-2">{bn(q.questions.length)}টি প্রশ্ন</summary><ol className="list-[bengali] space-y-2 pl-6">{q.questions.map((x) => <li key={x._id}>{x.text}<ul>{x.options.map((op, i) => <li key={i} className={i === x.correctIndex ? "font-bold text-cover" : ""}>{i === x.correctIndex ? "✓ " : "– "}{op}</li>)}</ul></li>)}</ol></details><Decide path={`/api/quizzes/admin/${q._id}`} seen={{ version: q.version }} /></>} />
+    <Queue title="টিউটর" query={useApi("/api/tutors/admin/pending", o)} render={(t) => <><strong>{t.name}</strong><p className="text-soft">{[t.upazila, t.district].filter(Boolean).join(", ")}, {t.phone || t.email}</p><p>{t.subjects.join(", ")}. {t.qualification}</p>{t.bio && <p>{t.bio}</p>}{t.userId?.verificationStatus !== "verified" && <p className="text-ochre">এই শিক্ষকের অ্যাকাউন্ট এখনো যাচাই হয়নি।</p>}<Decide path={`/api/tutors/admin/${t._id}`} noteKey="adminNote" seen={{ updatedAt: t.updatedAt }} /></>} />
   </>;
 }
 

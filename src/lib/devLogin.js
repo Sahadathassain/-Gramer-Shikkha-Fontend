@@ -18,5 +18,6 @@ export default {
   google: async () => enter("student", "মিনা"),
   register: async (name, email) => enter(email.split("@")[0], name),
   reset: async () => {},
+  confirmEmail: async () => {},
   async logout() { localStorage.removeItem(KEY); notify(null); },
 };

@@ -53,6 +53,9 @@ const KNOWN = {
   "Add the official source link before marking as verified": "যাচাই করা দেখাতে হলে আগে অফিসিয়াল উৎসের লিংক দিন।",
   "This file type is not supported": "এই ধরনের ফাইল নেওয়া যায় না।",
   "This chapter still has lessons": "এই অধ্যায়ে এখনো পাঠ আছে, তাই মোছা যাবে না।",
+  "This was changed after you opened it. Please look again.": "আপনি খোলার পর এটি বদলেছে। পাতাটি আবার খুলে দেখুন।",
+  "Approve the teacher account first": "আগে শিক্ষকের অ্যাকাউন্ট অনুমোদন করুন।",
+  "You have asked many questions today. Please try again tomorrow.": "আজ অনেক প্রশ্ন করেছেন। আগামীকাল আবার করুন।",
   "This record already exists": "এটি আগে থেকেই আছে।",
 };
 const BY_STATUS = {
@@ -63,6 +66,7 @@ const BY_STATUS = {
   404: "যা খুঁজছেন তা পাওয়া যায়নি।",
   409: "এটি আগে থেকেই আছে।",
   413: "ফাইলটি অনেক বড়।",
+  503: "এখন অ্যাকাউন্ট খোলা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
   429: "একটু অপেক্ষা করে আবার চেষ্টা করুন।",
 };
 export const errorText = (error) =>
