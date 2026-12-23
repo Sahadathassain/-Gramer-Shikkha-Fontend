@@ -3,6 +3,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Without this, a hosted site would silently look for the API on the visitor's own computer.
+if (process.env.VERCEL && !/^https:\/\/[^/]+$/.test(process.env.VITE_API_URL ?? "")) {
+  throw new Error("Set VITE_API_URL to the API address, for example https://api.example.com, without a slash at the end");
+}
+
 export default defineConfig({
   plugins: [
     react(),

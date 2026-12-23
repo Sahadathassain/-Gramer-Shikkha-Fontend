@@ -40,8 +40,33 @@ export async function request(path, { method = "GET", body, headers = {}, signal
 }
 export const api = async (path, options) => (await request(path, options)).json();
 
-export const uploadFile = (blob, purpose, name = "") =>
-  api(`/api/files?purpose=${purpose}&name=${encodeURIComponent(name)}`, { method: "POST", body: blob }).then((r) => r.data);
+/** Same as PART in the backend. Hosts such as Vercel refuse request bodies over 4.5 MB. */
+export const PART = 2 * 1024 * 1024;
+const PART_TRIES = 4;
+
+async function sendPart(path, body) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request(path, { method: "PUT", body });
+    } catch (error) {
+      if (attempt === PART_TRIES || !(error.status === 0 || error.status >= 500)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+  }
+}
+
+/** Large files go in parts, so a dropped connection repeats one part and not the whole file. */
+export async function uploadFile(blob, purpose, name = "") {
+  const query = `purpose=${purpose}&name=${encodeURIComponent(name)}`;
+  if (blob.size <= PART) return (await api(`/api/files?${query}`, { method: "POST", body: blob })).data;
+  const id = crypto.randomUUID?.() ?? "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+  const parts = Math.ceil(blob.size / PART);
+  for (let i = 0; i < parts; i++) {
+    await sendPart(`/api/files/parts/${id}/${i}?purpose=${purpose}`, blob.slice(i * PART, (i + 1) * PART));
+  }
+  return (await api(`/api/files?${query}&upload=${id}&parts=${parts}`, { method: "POST" })).data;
+}
 
 const KNOWN = {
   "This code is wrong or has expired": "কোডটি ভুল, অথবা মেয়াদ শেষ হয়ে গেছে।",
