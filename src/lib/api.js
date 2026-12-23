@@ -1,0 +1,69 @@
+export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
+
+/** status 0 means the server could not be reached. */
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+export const isOffline = (error) => error instanceof ApiError && error.status === 0;
+
+let getToken = async () => null;
+export const setTokenSource = (source) => { getToken = source; };
+
+export async function request(path, { method = "GET", body, headers = {}, signal, auth = true } = {}) {
+  const token = auth ? await getToken().catch(() => null) : null;
+  const raw = body instanceof Blob;
+  let response;
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      signal,
+      headers: {
+        ...(body && !raw && { "Content-Type": "application/json" }),
+        ...(raw && { "Content-Type": body.type || "application/octet-stream" }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...headers,
+      },
+      body: raw ? body : body && JSON.stringify(body),
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new ApiError(0, "offline");
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, data.message || response.statusText);
+  }
+  return response;
+}
+export const api = async (path, options) => (await request(path, options)).json();
+
+export const uploadFile = (blob, purpose, name = "") =>
+  api(`/api/files?purpose=${purpose}&name=${encodeURIComponent(name)}`, { method: "POST", body: blob }).then((r) => r.data);
+
+const KNOWN = {
+  "This code is wrong or has expired": "কোডটি ভুল, অথবা মেয়াদ শেষ হয়ে গেছে।",
+  "Your account already has a different role": "এই অ্যাকাউন্টে আগে থেকেই অন্য ভূমিকা আছে।",
+  "This account has been suspended": "এই অ্যাকাউন্টটি বন্ধ রাখা হয়েছে।",
+  "Your teacher account is waiting for admin approval.": "আপনার শিক্ষক অ্যাকাউন্ট এখনো যাচাই হয়নি।",
+  "This question has already been answered or closed": "এই প্রশ্নের উত্তর এর মধ্যেই দেওয়া হয়েছে।",
+  "Add lesson text, a file or a link": "পাঠের লেখা, ফাইল অথবা লিংক দিন।",
+  "Add the official source link before marking as verified": "যাচাই করা দেখাতে হলে আগে অফিসিয়াল উৎসের লিংক দিন।",
+  "This file type is not supported": "এই ধরনের ফাইল নেওয়া যায় না।",
+  "This chapter still has lessons": "এই অধ্যায়ে এখনো পাঠ আছে, তাই মোছা যাবে না।",
+  "This record already exists": "এটি আগে থেকেই আছে।",
+};
+const BY_STATUS = {
+  0: "ইন্টারনেট সংযোগ নেই। সংযোগ পেলে আবার চেষ্টা করুন।",
+  400: "দেওয়া তথ্যে ভুল আছে। দেখে আবার চেষ্টা করুন।",
+  401: "আবার লগইন করুন।",
+  403: "এই কাজের অনুমতি নেই।",
+  404: "যা খুঁজছেন তা পাওয়া যায়নি।",
+  409: "এটি আগে থেকেই আছে।",
+  413: "ফাইলটি অনেক বড়।",
+  429: "একটু অপেক্ষা করে আবার চেষ্টা করুন।",
+};
+export const errorText = (error) =>
+  KNOWN[error?.message] || BY_STATUS[error?.status] || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।";
